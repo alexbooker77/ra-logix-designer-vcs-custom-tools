@@ -1,0 +1,72 @@
+<Window x:Class="LogixToolbox.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Logix Toolbox — L5X Tools" Width="880" Height="690"
+        MinWidth="680" MinHeight="540" WindowStartupLocation="CenterScreen"
+        Background="#F6F8FB">
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Margin="0,0,0,24">
+            <TextBlock Text="Logix Toolbox" FontSize="28" FontWeight="Bold" Foreground="#17243A"/>
+            <TextBlock Text="Work with Studio 5000 L5X projects without typing commands." Foreground="#566579" Margin="0,6,0,0"/>
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="White" Padding="20" CornerRadius="10" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Text="Choose an operation" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                <ComboBox x:Name="OperationBox" SelectionChanged="OperationChanged" SelectedIndex="0" Height="34">
+                    <ComboBoxItem Content="Extract L5X → folder"/>
+                    <ComboBoxItem Content="Build L5X ← folder"/>
+                </ComboBox>
+                <TextBlock x:Name="OperationHint" Text="Break an L5X export into Git-friendly files." Foreground="#566579" Margin="0,12,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Background="White" Padding="20" CornerRadius="10" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock x:Name="InputLabel" Text="Source L5X file" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                <DockPanel LastChildFill="True" Margin="0,0,0,14">
+                    <Button Content="Browse…" DockPanel.Dock="Right" Click="BrowseInput" Margin="10,0,0,0"/>
+                    <TextBox x:Name="InputPath" ToolTip="Path to source L5X file or exploded folder"/>
+                </DockPanel>
+                <TextBlock x:Name="OutputLabel" Text="Destination folder" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                <DockPanel LastChildFill="True">
+                    <Button Content="Browse…" DockPanel.Dock="Right" Click="BrowseOutput" Margin="10,0,0,0"/>
+                    <TextBox x:Name="OutputPath" ToolTip="New destination folder or L5X file"/>
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="3" Background="#E9F2FF" Padding="14" CornerRadius="8" Margin="0,0,0,16">
+            <TextBlock TextWrapping="Wrap" Foreground="#274260"
+                       Text="Safety: This MVP will not overwrite existing output files or nonempty output folders. Verify reconstructed projects in Studio 5000 before using them."/>
+        </Border>
+
+        <Border Grid.Row="4" Background="White" Padding="16" CornerRadius="10" Margin="0,0,0,16">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Operation log" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True"
+                         TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                         HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12"
+                         Background="#FAFBFD" BorderThickness="0"/>
+            </DockPanel>
+        </Border>
+
+        <DockPanel Grid.Row="5" LastChildFill="False">
+            <TextBlock x:Name="StatusText" Text="Ready" Foreground="#566579"
+                       VerticalAlignment="Center" DockPanel.Dock="Left"/>
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <Button x:Name="CancelButton" Content="Cancel" Click="CancelRun" IsEnabled="False"/>
+                <Button x:Name="RunButton" Content="Run operation" Click="RunOperation"
+                        Background="#1565C0" Foreground="White" FontWeight="SemiBold"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>
