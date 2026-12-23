@@ -41,7 +41,7 @@
                           Margin="0,7,0,0" Visibility="Visible"
                           ToolTip="Explicit opt-in. Extraction can proceed without encoded AOI dependency data; rebuilt projects require manual validation."/>
                 <StackPanel x:Name="SdkSetupPanel" Margin="0,7,0,0" Visibility="Collapsed">
-                    <TextBlock x:Name="SdkStatusText" Foreground="#566579" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    <TextBlock x:Name="SdkStatusText" Foreground="#566579" TextWrapping="Wrap" Margin="0,0,0,5"/>
                     <Button x:Name="ConfigureSdkButton" Content="Configure Rockwell SDK integration..." Click="ConfigureSdk"
                             HorizontalAlignment="Left" Padding="12,6"/>
                 </StackPanel>
@@ -49,7 +49,7 @@
             </StackPanel>
         </Border>
 
-        <Border Grid.Row="2" Background="White" Padding="20" CornerRadius="10" Margin="0,0,0,16">
+        <Border Grid.Row="2" Background="White" Padding="12" CornerRadius="10" Margin="0,0,0,9">
             <StackPanel>
                 <TextBlock x:Name="InputLabel" Text="Source L5X file" FontWeight="SemiBold" Margin="0,0,0,8"/>
                 <DockPanel LastChildFill="True" Margin="0,0,0,8">
