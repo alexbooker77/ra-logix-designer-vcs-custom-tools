@@ -1,0 +1,41 @@
+name: Publish Logix Toolbox v0.3.3 compact UI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v0.3.3-ui.yml'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish CI-verified v0.3.3 Windows installer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: v0.3.3
+          TEST_RUN: '51424970660'
+        run: |
+          set -euo pipefail
+          if gh release view "$VERSION" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release already exists; skipping."
+            exit 0
+          fi
+          conclusion="$(gh run view "$TEST_RUN" --repo "$REPO" --json conclusion --jq '.conclusion')"
+          test "$conclusion" = success || { echo "Windows installer build failed: $conclusion"; exit 1; }
+          mkdir -p dist
+          gh run download "$TEST_RUN" --repo "$REPO" --name LogixToolbox-Setup-win-x64 --dir dist
+          test -s dist/LogixToolbox-Setup-win-x64.exe
+          (cd dist && sha256sum LogixToolbox-Setup-win-x64.exe > SHA256SUMS.txt)
+          gh release create "$VERSION" dist/LogixToolbox-Setup-win-x64.exe dist/SHA256SUMS.txt \
+            --repo "$REPO" \
+            --target "$GITHUB_SHA" \
+            --title "Logix Toolbox v0.3.3 - Compact UI and version checks" \
+            --notes "Windows x64 test installer. Moves Check for updates and Check prerequisites and versions to the top Tools menu, adds Copy log action, removes the space-consuming safety banner while retaining conversion-specific warnings, and provides a larger operation log. ACD conversion now asks for an output folder and automatically creates a non-overwriting <source-name>.L5X. Prerequisite report shows bundled .NET runtime version, detected .NET 10 SDK versions, Rockwell Logix Designer CSClient NuGet package versions (not Studio 5000 version), and local SDK worker executable version. No proprietary Rockwell SDK included; licensed SDK worker conversion remains workstation-dependent and has not been validated by public CI. Installer remains unsigned." \
+            --latest
