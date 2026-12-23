@@ -20,6 +20,12 @@ public partial class MainWindow : Window
         ContentRendered += async (_, _) => await CheckForUpdatesCoreAsync(showNoUpdate: false);
     }
 
+    private void CopyLog(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrWhiteSpace(LogBox.Text))
+            System.Windows.Clipboard.SetText(LogBox.Text);
+    }
+
     private void ShowPrerequisites(object sender, RoutedEventArgs e)
     {
         System.Windows.MessageBox.Show(PrerequisiteChecks.Summary(),
@@ -34,7 +40,7 @@ public partial class MainWindow : Window
     {
         if (_checkingUpdates || _running) return;
         _checkingUpdates = true;
-        CheckUpdatesButton.IsEnabled = false;
+        CheckUpdatesMenuItem.IsEnabled = false;
         UpdateStatusText.Text = "Checking GitHub Releases...";
         try
         {
@@ -80,7 +86,7 @@ public partial class MainWindow : Window
         finally
         {
             _checkingUpdates = false;
-            CheckUpdatesButton.IsEnabled = !_running;
+            CheckUpdatesMenuItem.IsEnabled = !_running;
         }
     }
 
@@ -159,7 +165,7 @@ public partial class MainWindow : Window
         if (InputLabel is null || OutputLabel is null || OperationHint is null
             || CompatibilityCheck is null || SdkStatusText is null || SdkSetupPanel is null) return;
         InputLabel.Text = IsExplode ? "Source L5X file" : IsImplode ? "Source exploded folder" : "Source ACD project";
-        OutputLabel.Text = IsExplode ? "New destination folder" : "New destination L5X file";
+        OutputLabel.Text = IsExplode ? "New destination folder" : IsAcdToL5x ? "Output folder (L5X named after source ACD)" : "New destination L5X file";
         OperationHint.Text = IsExplode
             ? "Break an L5X export into Git-friendly files. Compatibility bypass requires explicit confirmation."
             : IsImplode
@@ -196,18 +202,21 @@ public partial class MainWindow : Window
             OutputPath.Text = IsExplode
                 ? Path.Combine(Path.GetDirectoryName(dialog.FileName)!,
                     Path.GetFileNameWithoutExtension(dialog.FileName) + "_exploded")
-                : Path.ChangeExtension(dialog.FileName, ".L5X");
+                : Path.GetDirectoryName(dialog.FileName)!;
         }
     }
 
     private void BrowseOutput(object sender, RoutedEventArgs e)
     {
-        if (IsExplode)
+        if (IsExplode || IsAcdToL5x)
         {
             using var dialog = new Forms.FolderBrowserDialog();
+            if (Directory.Exists(OutputPath.Text)) dialog.SelectedPath = OutputPath.Text;
             if (dialog.ShowDialog() == Forms.DialogResult.OK)
-                OutputPath.Text = Path.Combine(dialog.SelectedPath,
-                    Path.GetFileNameWithoutExtension(InputPath.Text.Trim()) + "_exploded");
+                OutputPath.Text = IsExplode
+                    ? Path.Combine(dialog.SelectedPath,
+                        Path.GetFileNameWithoutExtension(InputPath.Text.Trim()) + "_exploded")
+                    : dialog.SelectedPath;
         }
         else
         {
@@ -239,7 +248,7 @@ public partial class MainWindow : Window
     {
         _running = running;
         RunButton.IsEnabled = !running;
-        CheckUpdatesButton.IsEnabled = !running && !_checkingUpdates;
+        CheckUpdatesMenuItem.IsEnabled = !running && !_checkingUpdates;
         CancelButton.IsEnabled = running;
         OperationBox.IsEnabled = !running;
         CompatibilityCheck.IsEnabled = !running;
@@ -278,12 +287,11 @@ public partial class MainWindow : Window
             {
                 if (!File.Exists(input) || !Path.GetExtension(input).Equals(".ACD", StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("Choose an existing .ACD source project.");
-                if (!Path.GetExtension(output).Equals(".L5X", StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException("The destination must be an .L5X file.");
-                if (File.Exists(output) || Directory.Exists(output))
-                    throw new InvalidOperationException("The destination already exists. Choose a new filename.");
-                if (!Directory.Exists(Path.GetDirectoryName(output)))
+                if (!Directory.Exists(output))
                     throw new InvalidOperationException("Choose an existing output folder.");
+                output = Path.Combine(output, Path.GetFileNameWithoutExtension(input) + ".L5X");
+                if (File.Exists(output) || Directory.Exists(output))
+                    throw new InvalidOperationException("That folder already contains an L5X with the source project's name. Choose a different folder.");
             }
             if (string.Equals(input.TrimEnd('\\'), output.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Source and destination must be different.");
@@ -330,6 +338,7 @@ public partial class MainWindow : Window
             start.ArgumentList.Add("--allow-missing-dependencies");
 
         LogBox.Clear();
+        if (IsAcdToL5x) Log("Export file: " + output);
         Log("Starting " + (IsExplode ? "extract" : IsImplode ? "build" : "ACD to L5X SDK conversion") + "...");
         SetRunning(true);
         bool dependencyError = false;

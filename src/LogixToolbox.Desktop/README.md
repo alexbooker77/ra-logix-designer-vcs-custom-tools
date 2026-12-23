@@ -12,7 +12,15 @@ ACD conversion errors now identify whether failure occurred while opening the AC
 
 **After updating Logix Toolbox, run Configure Rockwell SDK integration again** to rebuild the optional locally compiled worker. The app now indicates when that worker is an old version. A new installer alone does not replace the locally built worker; Rockwell's licensed SDK must still be installed.
 
-## SDK setup fix (v0.3.1)\n\nFixes NU1301 caused by repeated NuGet `--source` switches: setup now verifies that the Rockwell C# SDK client `.nupkg` exists and builds using a temporary, explicit `NuGet.Config` with the local Rockwell package directory and nuget.org. The script does not change system-wide NuGet sources. The app updates to v0.3.1 through the existing updater.\n\n## Installation prerequisites and updates
+## SDK setup fix (v0.3.1)\n\nFixes NU1301 caused by repeated NuGet `--source` switches: setup now verifies that the Rockwell C# SDK client `.nupkg` exists and builds using a temporary, explicit `NuGet.Config` with the local Rockwell package directory and nuget.org. The script does not change system-wide NuGet sources. The app updates to v0.3.1 through the existing updater.\n\n## Compact desktop UI and detailed version report (v0.3.3)
+
+Utilities now live under **Tools → Check for updates**, **Tools → Check prerequisites and versions**, and **Tools → Copy operation log**. The old safety banner is removed to reserve more height for a resizable operation log. The log also has a **Copy log** button.
+
+For **ACD → L5X**, browse for an input ACD and select an **output folder** (not a new output filename). The program writes `<source-project-name>.L5X` inside that folder, and refuses to overwrite an existing output. Other L5X folder-extract/build workflows retain their destination behavior.
+
+The prerequisite window reports the **bundled .NET runtime version**, installed **.NET 10 SDK versions**, **RockwellAutomation.LogixDesigner.CSClient NuGet package versions**, and **local ACD worker executable version**. Rockwell's C# SDK package version is not the same as the installed Studio 5000 Logix Designer major revision; actual license/version compatibility is not inferred from these file checks.
+
+## Installation prerequisites and updates
 
 The Windows setup wizard checks the following before installation:
 
