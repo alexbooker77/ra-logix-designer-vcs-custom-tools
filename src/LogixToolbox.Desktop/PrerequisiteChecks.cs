@@ -36,7 +36,8 @@ internal static class PrerequisiteChecks
 
     public static string Summary()
     {
-        var packages = Directory.Exists(RockwellPackages);
+        var packages = Directory.Exists(RockwellPackages) &&
+            Directory.EnumerateFiles(RockwellPackages, "RockwellAutomation.LogixDesigner.CSClient.*.nupkg", SearchOption.AllDirectories).Any();
         var sdk = HasDotNet10Sdk();
         var worker = File.Exists(Worker);
         return "Logix Toolbox runtime: bundled (no separate .NET installation required).\n" +
