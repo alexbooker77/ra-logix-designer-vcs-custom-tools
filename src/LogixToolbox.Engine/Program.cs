@@ -57,6 +57,9 @@ try
 }
 catch (Exception ex)
 {
-    Console.Error.WriteLine("Error: " + ex.Message);\n    if (ex.Message.Contains("Dependencies", StringComparison.OrdinalIgnoreCase) ||\n        ex.Message.Contains("dependency information", StringComparison.OrdinalIgnoreCase))\n        Console.Error.WriteLine("For legacy v20-v30 exports with encoded AOIs, use the explicitly acknowledged compatibility option, or re-export via a supported SDK. Compatibility mode is NOT guaranteed safe for rebuilding.");
+    Console.Error.WriteLine("Error: " + ex.Message);
+    if (ex.Message.Contains("Dependencies", StringComparison.OrdinalIgnoreCase) ||
+        ex.Message.Contains("dependency information", StringComparison.OrdinalIgnoreCase))
+        Console.Error.WriteLine("For legacy v20-v30 exports with encoded AOIs, use the explicitly acknowledged compatibility option, or re-export via a supported SDK. Compatibility mode is NOT guaranteed safe for rebuilding.");
     return 1;
 }
