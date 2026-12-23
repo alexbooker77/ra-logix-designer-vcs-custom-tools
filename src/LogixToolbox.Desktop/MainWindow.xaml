@@ -29,7 +29,11 @@
                 <CheckBox x:Name="CompatibilityCheck" Content="Legacy compatibility mode (missing protected-AOI dependencies)"
                           Margin="0,12,0,0" Visibility="Visible"
                           ToolTip="Explicit opt-in. Extraction can proceed without encoded AOI dependency data; rebuilt projects require manual validation."/>
-                <TextBlock x:Name="SdkStatusText" Margin="0,12,0,0" Foreground="#566579" TextWrapping="Wrap"/>
+                <StackPanel x:Name="SdkSetupPanel" Margin="0,12,0,0" Visibility="Collapsed">
+                    <TextBlock x:Name="SdkStatusText" Foreground="#566579" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    <Button x:Name="ConfigureSdkButton" Content="Configure Rockwell SDK integration..." Click="ConfigureSdk"
+                            HorizontalAlignment="Left" Padding="12,6"/>
+                </StackPanel>
                 <TextBlock x:Name="OperationHint" Text="Break an L5X export into Git-friendly files." Foreground="#566579" Margin="0,12,0,0" TextWrapping="Wrap"/>
             </StackPanel>
         </Border>
