@@ -134,9 +134,24 @@ public partial class MainWindow : Window
 
     private void UpdateSdkStatus()
     {
-        SdkStatusText.Text = File.Exists(SdkWorkerPath)
-            ? "SDK integration worker installed. Conversion also requires a functioning licensed Logix Designer SDK."
-            : "SDK integration not configured. Use Configure SDK to build the optional worker on this PC after installing the licensed Rockwell SDK and .NET 10 SDK.";
+        if (!File.Exists(SdkWorkerPath))
+        {
+            SdkStatusText.Text = "SDK worker not configured. Click Configure Rockwell SDK integration.";
+            return;
+        }
+        try
+        {
+            var version = FileVersionInfo.GetVersionInfo(SdkWorkerPath);
+            SdkStatusText.Text = version.FileMajorPart < 0 || version.FileMinorPart < 0 ||
+                new Version(Math.Max(0, version.FileMajorPart), Math.Max(0, version.FileMinorPart),
+                    Math.Max(0, version.FileBuildPart)) < new Version(0, 3, 2)
+                ? "Older SDK worker detected. Click Configure Rockwell SDK integration to rebuild the diagnostic worker after updating the app."
+                : "SDK worker detected. Rockwell SDK licensing and Studio 5000 compatibility must still be validated with an ACD conversion.";
+        }
+        catch (Exception)
+        {
+            SdkStatusText.Text = "SDK worker detected, version unknown. Click Configure Rockwell SDK integration to rebuild it.";
+        }
     }
 
     private void OperationChanged(object sender, SelectionChangedEventArgs e)
@@ -302,7 +317,7 @@ public partial class MainWindow : Window
 
         var start = new ProcessStartInfo(executable)
         {
-            WorkingDirectory = AppContext.BaseDirectory,
+            WorkingDirectory = IsAcdToL5x ? Path.GetDirectoryName(SdkWorkerPath)! : AppContext.BaseDirectory,
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,

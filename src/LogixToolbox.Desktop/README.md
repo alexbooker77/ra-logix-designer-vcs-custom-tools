@@ -6,6 +6,12 @@ Logix Toolbox is a Windows desktop application that extracts and rebuilds L5X fi
 
 Download the latest published installer from [GitHub Releases](https://github.com/alexbooker77/ra-logix-designer-vcs-custom-tools/releases/latest). The public installer bundles the non-SDK L5X processing engine and .NET runtime and does **not** contain Rockwell's proprietary SDK. The installer includes an in-app **Configure Rockwell SDK integration** action. The worker is compiled locally and requires the licensed Rockwell SDK plus .NET 10 SDK on the engineering PC.
 
+## SDK diagnostics (v0.3.2)
+
+ACD conversion errors now identify whether failure occurred while opening the ACD or saving the L5X, show the underlying exception type and stack trace, and flag the common `ArgumentNullException (path1)` without falsely labeling it an unsupported project revision. Stack traces may include local file paths, so remove customer paths before sharing logs. SDK worker launches from its own directory.
+
+**After updating Logix Toolbox, run Configure Rockwell SDK integration again** to rebuild the optional locally compiled worker. The app now indicates when that worker is an old version. A new installer alone does not replace the locally built worker; Rockwell's licensed SDK must still be installed.
+
 ## SDK setup fix (v0.3.1)\n\nFixes NU1301 caused by repeated NuGet `--source` switches: setup now verifies that the Rockwell C# SDK client `.nupkg` exists and builds using a temporary, explicit `NuGet.Config` with the local Rockwell package directory and nuget.org. The script does not change system-wide NuGet sources. The app updates to v0.3.1 through the existing updater.\n\n## Installation prerequisites and updates
 
 The Windows setup wizard checks the following before installation:
