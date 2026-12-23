@@ -62,6 +62,14 @@ jobs:
         run: |
           dotnet publish src/LogixToolbox.Engine/LogixToolbox.Engine.csproj -c Release -r win-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:PublishTrimmed=false -o dist/app/engine
           dotnet publish src/LogixToolbox.Desktop/LogixToolbox.Desktop.csproj -c Release -r win-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:PublishTrimmed=false -o dist/app
+      - name: Package local SDK setup sources (not Rockwell binaries)
+        shell: pwsh
+        run: |
+          $setup = "dist/app/sdk-setup"
+          New-Item -Path "$setup/LogixToolbox.SdkWorker" -ItemType Directory -Force | Out-Null
+          Copy-Item "scripts/Install-LocalSdkWorker.ps1" "$setup/Install-LocalSdkWorker.ps1"
+          Copy-Item "src/LogixToolbox.SdkWorker/Program.cs" "$setup/LogixToolbox.SdkWorker/Program.cs"
+          Copy-Item "src/LogixToolbox.SdkWorker/LogixToolbox.SdkWorker.csproj" "$setup/LogixToolbox.SdkWorker/LogixToolbox.SdkWorker.csproj"
       - name: Install Inno Setup
         shell: pwsh
         run: |
@@ -89,5 +97,5 @@ jobs:
         run: |
           $installer = 'dist/installer/LogixToolbox-Setup-win-x64.exe'
           if (-not (Test-Path $installer)) { throw 'Installer missing. Release cancelled.' }
-          gh release create $env:RELEASE_TAG $installer --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Logix Toolbox $env:RELEASE_TAG" --notes "Windows x64 installer for the Logix Toolbox L5X extract/rebuild MVP. Includes .NET runtime; no Git or .NET SDK needed. Unsigned development release; validate rebuilt L5X in Studio 5000 before production use. ACD conversion is not included." --latest
+          gh release create $env:RELEASE_TAG $installer --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "Logix Toolbox $env:RELEASE_TAG" --notes "Windows x64 Logix Toolbox v0.2 installer with L5X extraction/rebuild, opt-in legacy compatibility, and an optional locally compiled Rockwell SDK ACD-to-L5X bridge. No Git needed. The licensed Rockwell SDK and .NET 10 SDK are required to configure ACD conversion on your PC. No Rockwell SDK packages are included. Unsigned test release; verify generated projects in Studio 5000." --latest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
