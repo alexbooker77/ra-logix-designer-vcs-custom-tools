@@ -72,15 +72,8 @@ public partial class MainWindow : Window
         }
     }
 
-    private static string? LocateRepoRoot()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "src", "l5xplode", "l5xplode.csproj")))
-                return dir.FullName;
-        }
-        return null;
-    }
+    private static string EnginePath =>
+        Path.Combine(AppContext.BaseDirectory, "engine", "LogixToolbox.Engine.exe");
 
     private void Log(string line)
     {
@@ -97,7 +90,7 @@ public partial class MainWindow : Window
         RunButton.IsEnabled = !running;
         CancelButton.IsEnabled = running;
         OperationBox.IsEnabled = !running;
-        StatusText.Text = running ? "Working…" : "Ready";
+        if (running) StatusText.Text = "Working…";
     }
 
     private async void RunOperation(object sender, RoutedEventArgs e)
@@ -113,8 +106,8 @@ public partial class MainWindow : Window
             {
                 if (!File.Exists(input) || !Path.GetExtension(input).Equals(".L5X", StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("Choose an existing .L5X source file.");
-                if (Directory.Exists(output) && Directory.EnumerateFileSystemEntries(output).Any())
-                    throw new InvalidOperationException("Destination folder is not empty. Choose a new folder.");
+                if (Directory.Exists(output))
+                    throw new InvalidOperationException("Destination folder already exists. Choose a new folder.");
                 if (File.Exists(output)) throw new InvalidOperationException("A file already exists at the destination.");
             }
             else
@@ -137,35 +130,23 @@ public partial class MainWindow : Window
             return;
         }
 
-        var repoRoot = LocateRepoRoot();
-        if (repoRoot is null)
+        if (!File.Exists(EnginePath))
         {
-            MessageBox.Show("Cannot find the Rockwell repository next to this development build. Run the application from its source checkout.",
-                "Repository not found", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("The L5X engine was not found. Reinstall Logix Toolbox to restore it.",
+                "Engine not found", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
 
-        // ArgumentList avoids shell interpolation and handles paths containing spaces.
-        var start = new ProcessStartInfo("dotnet")
+        var start = new ProcessStartInfo(EnginePath)
         {
-            WorkingDirectory = repoRoot,
+            WorkingDirectory = AppContext.BaseDirectory,
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
-        start.ArgumentList.Add("run");
-        start.ArgumentList.Add("--no-launch-profile");
-        start.ArgumentList.Add("--no-build");
-        start.ArgumentList.Add("--configuration");
-        start.ArgumentList.Add("Release");
-        start.ArgumentList.Add("--project");
-        start.ArgumentList.Add(Path.Combine(repoRoot, "src", "l5xplode", "l5xplode.csproj"));
-        start.ArgumentList.Add("--");
         start.ArgumentList.Add(IsExplode ? "explode" : "implode");
-        start.ArgumentList.Add(IsExplode ? "--l5x" : "--dir");
         start.ArgumentList.Add(input);
-        start.ArgumentList.Add(IsExplode ? "--dir" : "--l5x");
         start.ArgumentList.Add(output);
 
         LogBox.Clear();
