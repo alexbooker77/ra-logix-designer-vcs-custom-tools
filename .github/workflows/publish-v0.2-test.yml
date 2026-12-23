@@ -1,0 +1,44 @@
+name: Publish Logix Toolbox v0.2 test installer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v0.2-test.yml'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Publish tested Windows installer as v0.2.0
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: v0.2.0
+          TEST_RUN: '51374179402'
+        run: |
+          set -euo pipefail
+          if gh release view "$VERSION" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists, no changes made."
+            exit 0
+          fi
+          echo "Verifying build $TEST_RUN has completed successfully..."
+          gh run watch "$TEST_RUN" --repo "$REPO" --exit-status
+          conclusion="$(gh run view "$TEST_RUN" --repo "$REPO" --json conclusion --jq '.conclusion')"
+          test "$conclusion" = success || { echo "Installer build did not succeed ($conclusion)."; exit 1; }
+          mkdir -p dist
+          gh run download "$TEST_RUN" --repo "$REPO" --name LogixToolbox-Setup-win-x64 --dir dist
+          test -s dist/LogixToolbox-Setup-win-x64.exe
+          (cd dist && sha256sum LogixToolbox-Setup-win-x64.exe > SHA256SUMS.txt)
+          gh release create "$VERSION" dist/LogixToolbox-Setup-win-x64.exe dist/SHA256SUMS.txt \
+            --repo "$REPO" \
+            --target "$GITHUB_SHA" \
+            --title "Logix Toolbox $VERSION — SDK integration test build" \
+            --notes "Windows x64 test installer. Includes L5X extract/rebuild, opt-in legacy dependency compatibility mode, ACD-to-L5X UI, and local SDK worker configuration sources. The proprietary Rockwell SDK is NOT included; ACD conversion needs a compatible installed and licensed Rockwell Logix Designer SDK plus .NET 10 SDK for one-time local worker compilation. The SDK worker and older ACD conversion are not yet validated on a licensed engineering PC. Older v20-v30 projects may require an explicit upgrade of a copy, never automatic. Unsigned development build: validate all outputs in Studio 5000 before using in production." \
+            --latest
