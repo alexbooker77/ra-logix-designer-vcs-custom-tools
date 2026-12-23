@@ -1,8 +1,8 @@
 <Window x:Class="LogixToolbox.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Logix Toolbox — L5X Tools" Width="880" Height="690"
-        MinWidth="680" MinHeight="540" WindowStartupLocation="CenterScreen"
+        Title="Logix Toolbox — L5X Tools" Width="880" Height="750"
+        MinWidth="680" MinHeight="600" WindowStartupLocation="CenterScreen"
         Background="#F6F8FB">
     <Grid Margin="28">
         <Grid.RowDefinitions>
@@ -24,7 +24,12 @@
                 <ComboBox x:Name="OperationBox" SelectionChanged="OperationChanged" SelectedIndex="0" Height="34">
                     <ComboBoxItem Content="Extract L5X → folder"/>
                     <ComboBoxItem Content="Build L5X ← folder"/>
+                    <ComboBoxItem Content="Convert ACD → L5X (Rockwell SDK)"/>
                 </ComboBox>
+                <CheckBox x:Name="CompatibilityCheck" Content="Legacy compatibility mode (missing protected-AOI dependencies)"
+                          Margin="0,12,0,0" Visibility="Visible"
+                          ToolTip="Explicit opt-in. Extraction can proceed without encoded AOI dependency data; rebuilt projects require manual validation."/>
+                <TextBlock x:Name="SdkStatusText" Margin="0,12,0,0" Foreground="#566579" TextWrapping="Wrap"/>
                 <TextBlock x:Name="OperationHint" Text="Break an L5X export into Git-friendly files." Foreground="#566579" Margin="0,12,0,0" TextWrapping="Wrap"/>
             </StackPanel>
         </Border>
@@ -46,7 +51,7 @@
 
         <Border Grid.Row="3" Background="#E9F2FF" Padding="14" CornerRadius="8" Margin="0,0,0,16">
             <TextBlock TextWrapping="Wrap" Foreground="#274260"
-                       Text="Safety: This MVP will not overwrite existing output files or nonempty output folders. Verify reconstructed projects in Studio 5000 before using them."/>
+                       Text="Safety: Original source files are never overwritten. SDK export cannot preserve v20-v30 revisions if an upgrade is required. Legacy compatibility mode may produce incorrect AOI ordering; validate all rebuilt projects in Studio 5000."/>
         </Border>
 
         <Border Grid.Row="4" Background="White" Padding="16" CornerRadius="10" Margin="0,0,0,16">
