@@ -29,8 +29,8 @@ try
     Console.WriteLine("Opening ACD with the licensed Rockwell Logix Designer SDK...");
     Console.WriteLine("SDK conversions require compatible installed Logix Designer versions.");
     using var project = await LogixProject.OpenLogixProjectAsync(source, new StdOutEventLogger());
-    Console.WriteLine("Exporting detailed L5X (includes additional references and dependency context where supported)...");
-    await project.SaveAsAsync(destination, false, true);
+    Console.WriteLine("Exporting L5X through Rockwell SDK...");
+    await project.SaveAsAsync(destination, false);
     if (!File.Exists(destination) || new FileInfo(destination).Length == 0)
         throw new InvalidOperationException("SDK did not produce a usable L5X output file.");
     Console.WriteLine("Created: " + destination);
