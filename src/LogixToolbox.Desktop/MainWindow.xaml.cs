@@ -35,7 +35,7 @@ public partial class MainWindow : Window
     {
         if (IsExplode)
         {
-            var dialog = new OpenFileDialog { Filter = "Logix XML (*.L5X)|*.L5X|All files (*.*)|*.*" };
+            var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Logix XML (*.L5X)|*.L5X|All files (*.*)|*.*" };
             if (dialog.ShowDialog() == true)
             {
                 InputPath.Text = dialog.FileName;
@@ -65,7 +65,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            var dialog = new SaveFileDialog { Filter = "Logix XML (*.L5X)|*.L5X", DefaultExt = ".L5X",
+            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Logix XML (*.L5X)|*.L5X", DefaultExt = ".L5X",
                 AddExtension = true, OverwritePrompt = true };
             if (dialog.ShowDialog() == true)
                 OutputPath.Text = dialog.FileName;
@@ -126,13 +126,13 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Check input", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Windows.MessageBox.Show(ex.Message, "Check input", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (!File.Exists(EnginePath))
         {
-            MessageBox.Show("The L5X engine was not found. Reinstall Logix Toolbox to restore it.",
+            System.Windows.MessageBox.Show("The L5X engine was not found. Reinstall Logix Toolbox to restore it.",
                 "Engine not found", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
