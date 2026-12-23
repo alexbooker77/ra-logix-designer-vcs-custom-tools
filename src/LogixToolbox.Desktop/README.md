@@ -1,51 +1,55 @@
-# Logix Toolbox — Windows installer MVP
+# Logix Toolbox — desktop and optional Rockwell SDK integration
 
-A WPF desktop front end for Rockwell Automation's L5X extraction/rebuild library, distributed as a self-contained Windows x64 installer. Rockwell's original source code and MIT license remain in the fork.
+Logix Toolbox is a Windows desktop application that extracts and rebuilds L5X files. ACD to L5X export is available through an **optional, locally built SDK worker**.
 
-## Installing (no Git or SDK required)
+## End-user installer
 
-For published versions, open **[GitHub Releases](https://github.com/alexbooker77/ra-logix-designer-vcs-custom-tools/releases/latest)** and download `LogixToolbox-Setup-win-x64.exe` directly from **Assets**, then run it. If there is not a published release yet, use the **Actions** tab → **Build Windows installer** → latest successful run → artifact ZIP, extract it, and run the installer.
+Download the latest published installer from [GitHub Releases](https://github.com/alexbooker77/ra-logix-designer-vcs-custom-tools/releases/latest). The public installer bundles the non-SDK L5X processing engine and .NET runtime and does **not** contain Rockwell's proprietary SDK. This branch adds an ACD-to-L5X interface, but **the optional worker must be installed separately on the licensed engineering PC**.
 
-The installer installs per user, creates a Start menu shortcut, and optionally a desktop shortcut. It bundles .NET 10 with both executables. It does not require Studio 5000 for plain L5X extraction/rebuild.
+## Functions
 
-**Until the workflow reports a successful run, no installer has been verified.** Windows SmartScreen may warn about this unsigned early build. Only run software from a repository and build you trust.
+- **Extract L5X:** uses Rockwell's L5xploderLib.
+- **Build L5X:** reassembles an exploded folder into a separate L5X file.
+- **ACD to L5X (SDK):** calls the locally installed SDK worker using Rockwell's C# SDK client. An installed and properly licensed Logix Designer SDK and a compatible installed version of Logix Designer are needed.
+- **Legacy L5X compatibility (explicit opt-in):** extraction with missing protected-AOI dependency metadata. A warning and user confirmation precede this operation. This is *not* a solution for ACD conversion and does not guarantee AOI import order.
 
-## MVP features
+## Configure the optional SDK worker (no Git command needed)
 
-- Extract `.L5X` files into Rockwell's Git-friendly exploded layout.
-- Rebuild an exploded directory into a new `.L5X` file.
-- Browse for file and folder inputs / destinations.
-- View errors and operation log, and cancel the processing subprocess.
-- Refuse to overwrite existing destination paths.
-- Preserve encoded-AOI dependency checks (no unsafe bypass).
+Prerequisites on the engineering PC:
 
-## Packaging for maintainers
+1. Rockwell Studio 5000 Logix Designer, including the appropriate Logix Designer SDK installation and license.
+2. The SDK's local NuGet package folder (default `C:\Users\Public\Documents\Studio 5000\Logix Designer SDK\dotnet`).
+3. .NET 10 **SDK** for this **one-time local SDK worker build** (the public installer itself needs no .NET SDK).
 
-The GitHub Actions workflow `.github/workflows/build-logix-toolbox-installer.yml` publishes two self-contained applications using .NET 10, then invokes Inno Setup:
-
-- `src/LogixToolbox.Desktop`: WPF UI, shipped as `LogixToolbox.exe`.
-- `src/LogixToolbox.Engine`: console worker, shipped at `engine/LogixToolbox.Engine.exe`, directly referencing `src/L5xploderLib`.
-
-The engine deliberately avoids the `L5xCommands` project and its Logix Designer SDK dependency. It does not provide ACD conversions.
-
-A pull request triggers an installer test build and Actions artifact upload. To publish an installer to the stable **Releases** section, merge the workflow changes into `main`, then open **Actions → Build Windows installer → Run workflow**, choose `main`, check the **Publish the built installer under GitHub Releases** option, enter an unused version such as `v0.1.0`, and run it. This produces a versioned release with the `.exe` attached. Never publish an unverified build as production-ready.
-
-## Important limitations
-
-- Not yet validated on real controller projects, or against Studio 5000.
-- Never load reconstructed content into production without checking it in Logix Designer and following your change-control procedures.
-- A failed conversion can leave a partial output folder; inspect and delete it before retrying.
-- Source-protected AOIs and dependency ordering carry the upstream documented caveats.
-- This build is unsigned. It does not include automatic updates.
-- ACD conversions remain out of scope and would need licensed Rockwell SDK prerequisites.
-- Do not put customer controller exports or proprietary projects into a public repository.
-
-## Local build (developers)
-
-Install .NET 10 SDK on Windows and run:
+Download the project source ZIP using **Code → Download ZIP** on GitHub (no Git CLI), extract it, and run this in PowerShell from the extracted repository folder:
 
 ```powershell
-dotnet run --project src/LogixToolbox.Desktop/LogixToolbox.Desktop.csproj -c Release
+.\scripts\Install-LocalSdkWorker.ps1
 ```
 
-For local *published* operation, publish the engine into the UI output's `engine` subfolder (the GitHub Actions pipeline performs this automatically).
+This compiles `src/LogixToolbox.SdkWorker` on that licensed PC using its local SDK packages and publishes the worker to:
+
+```text
+%LOCALAPPDATA%\LogixToolbox\SdkWorker\LogixToolbox.SdkWorker.exe
+```
+
+Restart Logix Toolbox and select **Convert ACD → L5X (Rockwell SDK)**. The status line shows whether the worker executable was detected. It cannot guarantee the SDK license or Logix Designer installation will work until you try the conversion.
+
+**Licensing:** Do not redistribute any Rockwell SDK binaries or packages in public GitHub releases without explicit rights to do so. This optional component is for use only on the licensed local engineering workstation.
+
+## Compatibility limits
+
+- **v31+**: SDK conversion is designed for supported local Studio 5000 revisions. Verify each revision/SDK combination.
+- **v20–v30 ACD**: Rockwell's newer SDK may require upgrading a **copy** of the project to a supported v31+ revision before export. This feature does not automatically upgrade a project, and it cannot preserve the original v30 ACD revision through a newer SDK.
+- **v20–v30 L5X**: the optional legacy compatibility checkbox can extract exports that lack protected-AOI dependency metadata. AOI ordering is not guaranteed; verify rebuilds.
+- No PLC firmware changes, online operations, or controller downloads are performed by the desktop app.
+- Files are never overwritten. An operation that fails may leave partially generated output. Remove or inspect partial results before retrying.
+
+## Security and testing
+
+- Original ACD/L5X input files are not modified.
+- The SDK operation runs as a separate process so the user can cancel it.
+- Conversion errors are shown in the operation log.
+- Reconstructed projects and SDK exports must be validated against representative project files in Studio 5000 prior to use.
+- The GUI worker build can be tested by public CI without SDK dependencies; the SDK worker requires a *separate* test on a licensed workstation.
+- Do not upload proprietary project files to a public GitHub repository.

@@ -15,42 +15,67 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        UpdateSdkStatus();
     }
 
-    private bool IsExplode => OperationBox.SelectedIndex != 1;
+    private bool IsExplode => OperationBox.SelectedIndex == 0;
+    private bool IsImplode => OperationBox.SelectedIndex == 1;
+    private bool IsAcdToL5x => OperationBox.SelectedIndex == 2;
+
+    private static string SdkWorkerPath =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "LogixToolbox", "SdkWorker", "LogixToolbox.SdkWorker.exe");
+
+    private void UpdateSdkStatus()
+    {
+        SdkStatusText.Text = File.Exists(SdkWorkerPath)
+            ? "SDK integration worker installed. Conversion also requires a functioning licensed Logix Designer SDK."
+            : "SDK integration not configured on this PC. Install the licensed Rockwell SDK, then build the local SDK worker (see project documentation).";
+    }
 
     private void OperationChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (InputLabel is null) return;
-        InputLabel.Text = IsExplode ? "Source L5X file" : "Source exploded folder";
+        if (InputLabel is null || OutputLabel is null || OperationHint is null
+            || CompatibilityCheck is null || SdkStatusText is null) return;
+        InputLabel.Text = IsExplode ? "Source L5X file" : IsImplode ? "Source exploded folder" : "Source ACD project";
         OutputLabel.Text = IsExplode ? "New destination folder" : "New destination L5X file";
         OperationHint.Text = IsExplode
-            ? "Break an L5X export into Git-friendly files."
-            : "Reassemble a previously extracted folder into an L5X file.";
+            ? "Break an L5X export into Git-friendly files. Compatibility bypass requires explicit confirmation."
+            : IsImplode
+                ? "Reassemble a previously extracted folder into an L5X file."
+                : "Export ACD via the locally installed Rockwell SDK. Older v20-v30 projects may need an explicit upgrade of a COPY to v31+.";
+        CompatibilityCheck.Visibility = IsExplode ? Visibility.Visible : Visibility.Collapsed;
+        CompatibilityCheck.IsChecked = false;
+        SdkStatusText.Visibility = IsAcdToL5x ? Visibility.Visible : Visibility.Collapsed;
+        UpdateSdkStatus();
         InputPath.Text = "";
         OutputPath.Text = "";
     }
 
     private void BrowseInput(object sender, RoutedEventArgs e)
     {
-        if (IsExplode)
+        if (IsImplode)
         {
-            var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Logix XML (*.L5X)|*.L5X|All files (*.*)|*.*" };
-            if (dialog.ShowDialog() == true)
+            using var folderDialog = new Forms.FolderBrowserDialog();
+            if (folderDialog.ShowDialog() == Forms.DialogResult.OK)
             {
-                InputPath.Text = dialog.FileName;
-                OutputPath.Text = Path.Combine(Path.GetDirectoryName(dialog.FileName)!,
-                    Path.GetFileNameWithoutExtension(dialog.FileName) + "_exploded");
+                InputPath.Text = folderDialog.SelectedPath;
+                OutputPath.Text = folderDialog.SelectedPath.TrimEnd(Path.DirectorySeparatorChar) + "_rebuilt.L5X";
             }
+            return;
         }
-        else
+
+        var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            using var dialog = new Forms.FolderBrowserDialog();
-            if (dialog.ShowDialog() == Forms.DialogResult.OK)
-            {
-                InputPath.Text = dialog.SelectedPath;
-                OutputPath.Text = dialog.SelectedPath.TrimEnd(Path.DirectorySeparatorChar) + "_rebuilt.L5X";
-            }
+            Filter = IsAcdToL5x ? "Logix project (*.ACD)|*.ACD" : "Logix XML (*.L5X)|*.L5X"
+        };
+        if (dialog.ShowDialog() == true)
+        {
+            InputPath.Text = dialog.FileName;
+            OutputPath.Text = IsExplode
+                ? Path.Combine(Path.GetDirectoryName(dialog.FileName)!,
+                    Path.GetFileNameWithoutExtension(dialog.FileName) + "_exploded")
+                : Path.ChangeExtension(dialog.FileName, ".L5X");
         }
     }
 
@@ -65,8 +90,13 @@ public partial class MainWindow : Window
         }
         else
         {
-            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Logix XML (*.L5X)|*.L5X", DefaultExt = ".L5X",
-                AddExtension = true, OverwritePrompt = true };
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "Logix XML (*.L5X)|*.L5X",
+                DefaultExt = ".L5X",
+                AddExtension = true,
+                OverwritePrompt = true
+            };
             if (dialog.ShowDialog() == true)
                 OutputPath.Text = dialog.FileName;
         }
@@ -90,6 +120,7 @@ public partial class MainWindow : Window
         RunButton.IsEnabled = !running;
         CancelButton.IsEnabled = running;
         OperationBox.IsEnabled = !running;
+        CompatibilityCheck.IsEnabled = !running;
         if (running) StatusText.Text = "Working…";
     }
 
@@ -110,7 +141,7 @@ public partial class MainWindow : Window
                     throw new InvalidOperationException("Destination folder already exists. Choose a new folder.");
                 if (File.Exists(output)) throw new InvalidOperationException("A file already exists at the destination.");
             }
-            else
+            else if (IsImplode)
             {
                 if (!Directory.Exists(input))
                     throw new InvalidOperationException("Choose an existing exploded directory.");
@@ -121,6 +152,17 @@ public partial class MainWindow : Window
                 if (File.Exists(output) || Directory.Exists(output))
                     throw new InvalidOperationException("The destination already exists. Choose a new output filename.");
             }
+            else if (IsAcdToL5x)
+            {
+                if (!File.Exists(input) || !Path.GetExtension(input).Equals(".ACD", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Choose an existing .ACD source project.");
+                if (!Path.GetExtension(output).Equals(".L5X", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("The destination must be an .L5X file.");
+                if (File.Exists(output) || Directory.Exists(output))
+                    throw new InvalidOperationException("The destination already exists. Choose a new filename.");
+                if (!Directory.Exists(Path.GetDirectoryName(output)))
+                    throw new InvalidOperationException("Choose an existing output folder.");
+            }
             if (string.Equals(input.TrimEnd('\\'), output.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Source and destination must be different.");
         }
@@ -130,14 +172,28 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!File.Exists(EnginePath))
+        if (IsExplode && CompatibilityCheck.IsChecked == true)
         {
-            System.Windows.MessageBox.Show("The L5X engine was not found. Reinstall Logix Toolbox to restore it.",
-                "Engine not found", MessageBoxButton.OK, MessageBoxImage.Error);
+            var reply = System.Windows.MessageBox.Show(
+                "Compatibility mode ignores missing dependency information for encoded/source-protected AOIs. " +
+                "This can change AOI ordering in a rebuilt L5X and lead to import errors. " +
+                "Do NOT use rebuilt output without Studio 5000 validation. Continue with extraction?",
+                "Unsafe compatibility mode — explicit approval required",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            if (reply != MessageBoxResult.Yes) return;
+        }
+
+        string executable = IsAcdToL5x ? SdkWorkerPath : EnginePath;
+        if (!File.Exists(executable))
+        {
+            System.Windows.MessageBox.Show(IsAcdToL5x
+                ? "The optional SDK converter is not installed. The licensed Rockwell Logix Designer SDK and local worker setup are required. See the Logix Toolbox SDK installation instructions."
+                : "The L5X engine was not found. Reinstall Logix Toolbox.",
+                "Required converter not found", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
 
-        var start = new ProcessStartInfo(EnginePath)
+        var start = new ProcessStartInfo(executable)
         {
             WorkingDirectory = AppContext.BaseDirectory,
             UseShellExecute = false,
@@ -145,28 +201,39 @@ public partial class MainWindow : Window
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
-        start.ArgumentList.Add(IsExplode ? "explode" : "implode");
+        start.ArgumentList.Add(IsAcdToL5x ? "acd2l5x" : IsExplode ? "explode" : "implode");
         start.ArgumentList.Add(input);
         start.ArgumentList.Add(output);
+        if (IsExplode && CompatibilityCheck.IsChecked == true)
+            start.ArgumentList.Add("--allow-missing-dependencies");
 
         LogBox.Clear();
-        Log("Starting " + (IsExplode ? "extract" : "build") + "...");
+        Log("Starting " + (IsExplode ? "extract" : IsImplode ? "build" : "ACD to L5X SDK conversion") + "...");
         SetRunning(true);
+        bool dependencyError = false;
+        bool conversionSucceeded = false;
         try
         {
             using var process = new Process { StartInfo = start };
             _process = process;
-            if (!process.Start()) throw new InvalidOperationException("Failed to start dotnet.");
+            if (!process.Start()) throw new InvalidOperationException("Failed to start the conversion worker.");
             var stdout = Task.Run(async () =>
             {
                 while (await process.StandardOutput.ReadLineAsync() is { } line) Log(line);
             });
             var stderr = Task.Run(async () =>
             {
-                while (await process.StandardError.ReadLineAsync() is { } line) Log("ERROR: " + line);
+                while (await process.StandardError.ReadLineAsync() is { } line)
+                {
+                    if (line.Contains("without the 'Dependencies' export option", StringComparison.OrdinalIgnoreCase) ||
+                        line.Contains("missing dependency information", StringComparison.OrdinalIgnoreCase))
+                        dependencyError = true;
+                    Log("ERROR: " + line);
+                }
             });
             await Task.WhenAll(stdout, stderr, process.WaitForExitAsync());
             var result = process.ExitCode;
+            conversionSucceeded = result == 0;
             Log(result == 0 ? "Completed successfully." : $"Operation failed (exit code {result}).");
             StatusText.Text = result == 0 ? "Completed" : "Failed";
         }
@@ -179,6 +246,24 @@ public partial class MainWindow : Window
         {
             _process = null;
             SetRunning(false);
+        }
+
+        // Offer an opt-in retry only for the specific missing dependency error.
+        // No silent bypass and no retry if a partial destination exists.
+        if (!conversionSucceeded && dependencyError && IsExplode &&
+            CompatibilityCheck.IsChecked != true && !Directory.Exists(output) && !File.Exists(output))
+        {
+            var retry = System.Windows.MessageBox.Show(
+                "This export is missing protected-AOI dependency information. You can retry extraction " +
+                "with legacy compatibility mode, but AOI order might be wrong if rebuilt. " +
+                "You must verify reconstructed L5X in Studio 5000. Retry using compatibility mode?",
+                "Legacy L5X compatibility available",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            if (retry == MessageBoxResult.Yes)
+            {
+                CompatibilityCheck.IsChecked = true;
+                RunOperation(sender, e);
+            }
         }
     }
 

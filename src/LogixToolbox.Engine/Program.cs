@@ -1,7 +1,8 @@
 using L5xploderLib;
 using L5xploderLib.Services;
 
-if (args.Length != 3 || (args[0] != "explode" && args[0] != "implode"))
+bool allowLegacyDependencies = args.Length == 4 && args[0] == "explode" && args[3] == "--allow-missing-dependencies";
+if ((args.Length != 3 && !allowLegacyDependencies) || (args[0] != "explode" && args[0] != "implode"))
 {
     Console.Error.WriteLine("Usage: LogixToolbox.Engine explode <source.L5X> <new-folder> | implode <exploded-folder> <new.L5X>");
     return 2;
@@ -23,9 +24,12 @@ try
             options: new L5xSerializationOptions
             {
                 OmitExportDate = true,
-                UnsafeSkipDependencyCheck = false
+                UnsafeSkipDependencyCheck = allowLegacyDependencies
             });
 
+        if (allowLegacyDependencies)
+            Console.Error.WriteLine("WARNING: Compatibility mode ignores missing encoded-AOI dependency metadata. " +
+                "AOI ordering may be wrong on rebuild. Verify any rebuilt L5X in Studio 5000.");
         using var source = File.OpenRead(input);
         L5xExploder.Explode(source, L5xDefaultConfig.DefaultConfig, persistence);
         Console.WriteLine("Extracted project into: " + output);
@@ -54,5 +58,8 @@ try
 catch (Exception ex)
 {
     Console.Error.WriteLine("Error: " + ex.Message);
+    if (ex.Message.Contains("Dependencies", StringComparison.OrdinalIgnoreCase) ||
+        ex.Message.Contains("dependency information", StringComparison.OrdinalIgnoreCase))
+        Console.Error.WriteLine("For legacy v20-v30 exports with encoded AOIs, use the explicitly acknowledged compatibility option, or re-export via a supported SDK. Compatibility mode is NOT guaranteed safe for rebuilding.");
     return 1;
 }

@@ -2,7 +2,7 @@
   #error "Pass /DSourceDir=<absolute path to dist> to ISCC."
 #endif
 
-#define AppVersion "0.1.0"
+#define AppVersion "0.2.0"
 
 [Setup]
 AppId={{A2D4D98C-9E09-493A-81FB-6E11FBB51F52}

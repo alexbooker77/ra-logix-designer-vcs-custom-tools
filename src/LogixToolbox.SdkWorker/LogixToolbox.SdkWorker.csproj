@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>LogixToolbox.SdkWorker</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Rockwell's SDK client package is supplied by the licensed local SDK installation.
+         This project is intentionally excluded from the public CI installer build. -->
+    <PackageReference Include="RockwellAutomation.LogixDesigner.CSClient" Version="2.*" />
+  </ItemGroup>
+</Project>
