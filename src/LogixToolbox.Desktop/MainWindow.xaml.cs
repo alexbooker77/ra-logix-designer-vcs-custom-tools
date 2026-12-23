@@ -11,11 +11,77 @@ public partial class MainWindow : Window
 {
     private Process? _process;
     private bool _running;
+    private bool _checkingUpdates;
 
     public MainWindow()
     {
         InitializeComponent();
         UpdateSdkStatus();
+        ContentRendered += async (_, _) => await CheckForUpdatesCoreAsync(showNoUpdate: false);
+    }
+
+    private void ShowPrerequisites(object sender, RoutedEventArgs e)
+    {
+        System.Windows.MessageBox.Show(PrerequisiteChecks.Summary(),
+            "Logix Toolbox — Prerequisite checks", MessageBoxButton.OK, MessageBoxImage.Information);
+        UpdateSdkStatus();
+    }
+
+    private async void CheckForUpdates(object sender, RoutedEventArgs e) =>
+        await CheckForUpdatesCoreAsync(showNoUpdate: true);
+
+    private async Task CheckForUpdatesCoreAsync(bool showNoUpdate)
+    {
+        if (_checkingUpdates || _running) return;
+        _checkingUpdates = true;
+        CheckUpdatesButton.IsEnabled = false;
+        UpdateStatusText.Text = "Checking GitHub Releases...";
+        try
+        {
+            var update = await ReleaseUpdater.FindUpdateAsync();
+            if (update is null)
+            {
+                UpdateStatusText.Text = "Up to date (v" + ReleaseUpdater.InstalledVersion.ToString(3) + ")";
+                if (showNoUpdate)
+                    System.Windows.MessageBox.Show("You're running the latest published Logix Toolbox release.",
+                        "No update available", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            UpdateStatusText.Text = "Version " + update.Tag + " is available";
+            if (_running) return;
+            var decision = System.Windows.MessageBox.Show(
+                "Logix Toolbox " + update.Tag + " is available.\n\n" +
+                "Download the installer from the official GitHub Release, verify its SHA-256 checksum, " +
+                "then run the installer?\n\n" +
+                "The app will close after the installer starts. " +
+                "Your existing Rockwell SDK installation and local integration worker will not be deliberately removed.",
+                "Update Logix Toolbox", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            if (decision != MessageBoxResult.Yes) return;
+
+            UpdateStatusText.Text = "Downloading and verifying update...";
+            var installer = await ReleaseUpdater.DownloadVerifiedInstallerAsync(update);
+            if (_running)
+            {
+                UpdateStatusText.Text = "Close the active operation before applying the update.";
+                return;
+            }
+            ReleaseUpdater.LaunchInstaller(installer);
+            System.Windows.Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText.Text = "Update check/download failed";
+            if (showNoUpdate)
+                System.Windows.MessageBox.Show(ex.Message +
+                    "\n\nYou can still download manually from the repository Releases page.",
+                    "Update unavailable", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _checkingUpdates = false;
+            CheckUpdatesButton.IsEnabled = !_running;
+        }
     }
 
     private bool IsExplode => OperationBox.SelectedIndex == 0;
@@ -158,6 +224,7 @@ public partial class MainWindow : Window
     {
         _running = running;
         RunButton.IsEnabled = !running;
+        CheckUpdatesButton.IsEnabled = !running && !_checkingUpdates;
         CancelButton.IsEnabled = running;
         OperationBox.IsEnabled = !running;
         CompatibilityCheck.IsEnabled = !running;
