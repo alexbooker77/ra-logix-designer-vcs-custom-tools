@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO;
-using System.Text.RegularExpressions;
 
 namespace LogixToolbox.Desktop;
 
@@ -55,7 +54,7 @@ internal static class PrerequisiteChecks
             var name = Path.GetFileName(file);
             if (name.StartsWith(PackagePrefix, StringComparison.OrdinalIgnoreCase) &&
                 name.EndsWith(".nupkg", StringComparison.OrdinalIgnoreCase))
-                yield return name[PackagePrefix.Length..^".nupkg".Length];
+                yield return name.Substring(PackagePrefix.Length, name.Length - PackagePrefix.Length - ".nupkg".Length);
         }
     }
 
