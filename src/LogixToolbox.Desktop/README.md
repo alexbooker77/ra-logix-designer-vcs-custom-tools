@@ -4,7 +4,7 @@ A WPF desktop front end for Rockwell Automation's L5X extraction/rebuild library
 
 ## Installing (no Git or SDK required)
 
-Go to the GitHub **Actions** tab of this repository, open **Build Windows installer**, select a successful run, then download the `LogixToolbox-Setup-win-x64` artifact. Unzip the artifact and run `LogixToolbox-Setup-win-x64.exe`.
+For published versions, open **[GitHub Releases](https://github.com/alexbooker77/ra-logix-designer-vcs-custom-tools/releases/latest)** and download `LogixToolbox-Setup-win-x64.exe` directly from **Assets**, then run it. If there is not a published release yet, use the **Actions** tab → **Build Windows installer** → latest successful run → artifact ZIP, extract it, and run the installer.
 
 The installer installs per user, creates a Start menu shortcut, and optionally a desktop shortcut. It bundles .NET 10 with both executables. It does not require Studio 5000 for plain L5X extraction/rebuild.
 
@@ -28,7 +28,7 @@ The GitHub Actions workflow `.github/workflows/build-logix-toolbox-installer.yml
 
 The engine deliberately avoids the `L5xCommands` project and its Logix Designer SDK dependency. It does not provide ACD conversions.
 
-Push changes to the feature branch / update its pull request to trigger an installer workflow. You can also launch the workflow manually from Actions once available.
+A pull request triggers an installer test build and Actions artifact upload. To publish an installer to the stable **Releases** section, merge the workflow changes into `main`, then open **Actions → Build Windows installer → Run workflow**, choose `main`, check the **Publish the built installer under GitHub Releases** option, enter an unused version such as `v0.1.0`, and run it. This produces a versioned release with the `.exe` attached. Never publish an unverified build as production-ready.
 
 ## Important limitations
 
