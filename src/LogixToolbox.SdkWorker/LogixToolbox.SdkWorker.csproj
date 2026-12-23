@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>LogixToolbox.SdkWorker</AssemblyName>
+    <Version>0.3.2</Version>
   </PropertyGroup>
   <ItemGroup>
     <!-- Rockwell's SDK client package is supplied by the licensed local SDK installation.
