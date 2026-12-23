@@ -1,7 +1,7 @@
 <Window x:Class="LogixToolbox.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Logix Toolbox — L5X Tools" Width="880" Height="750"
+        Title="Logix Toolbox — L5X Tools" Width="880" Height="785"
         MinWidth="680" MinHeight="600" WindowStartupLocation="CenterScreen"
         Background="#F6F8FB">
     <Grid Margin="28">
@@ -13,9 +13,16 @@
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <StackPanel Grid.Row="0" Margin="0,0,0,24">
+        <StackPanel Grid.Row="0" Margin="0,0,0,18">
             <TextBlock Text="Logix Toolbox" FontSize="28" FontWeight="Bold" Foreground="#17243A"/>
             <TextBlock Text="Work with Studio 5000 L5X projects without typing commands." Foreground="#566579" Margin="0,6,0,0"/>
+            <WrapPanel Margin="0,12,0,0">
+                <Button x:Name="CheckUpdatesButton" Content="Check for updates" Click="CheckForUpdates"
+                        Padding="10,5" Margin="0,0,12,0"/>
+                <Button Content="Check prerequisites" Click="ShowPrerequisites" Padding="10,5" Margin="0,0,12,0"/>
+                <TextBlock x:Name="UpdateStatusText" Text="Version 0.3.0" Foreground="#566579"
+                           VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </WrapPanel>
         </StackPanel>
 
         <Border Grid.Row="1" Background="White" Padding="20" CornerRadius="10" Margin="0,0,0,16">
