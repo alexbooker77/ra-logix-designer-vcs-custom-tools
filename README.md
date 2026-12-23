@@ -1,5 +1,22 @@
 # ra-logix-designer-vcs-custom-tools
 
+## Logix Toolbox — Windows desktop installer
+
+This fork also includes **Logix Toolbox**, a GUI for extracting and rebuilding L5X files without requiring users to work with the command line.
+
+**[Download the latest Windows installer from Releases](https://github.com/alexbooker77/ra-logix-designer-vcs-custom-tools/releases/latest)**
+
+After a release is published, open **Releases** on the right side of the repository page, select the latest release, and download `LogixToolbox-Setup-win-x64.exe` under **Assets**. Run the installer. No Git, Visual Studio, or .NET SDK is needed for end users.
+
+> The installer is currently unsigned, may trigger Windows SmartScreen, and must be tested on representative L5X projects. Verify reconstructed projects in Studio 5000 before use. ACD conversion is not included in this desktop MVP.
+
+**Maintainer — publish a new release:** On the repository's **Actions** tab, open **Build Windows installer** → **Run workflow**, select the `main` branch, tick **Publish the built installer under GitHub Releases**, enter a new version such as `v0.1.0`, and run it. The workflow builds the installer and creates the GitHub release with the setup executable attached. The release option only works from `main` after the workflow changes are merged; regular PR builds still upload temporary Actions artifacts.
+
+Full desktop documentation: [LogixToolbox.Desktop README](src/LogixToolbox.Desktop/README.md).
+
+---
+
+
 A collection of .NET 10.0 command-line utilities and libraries for working with Rockwell Automation Studio 
 5000 `.L5X` project files.
 
