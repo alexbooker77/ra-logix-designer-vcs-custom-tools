@@ -1,42 +1,51 @@
-# Logix Toolbox — Windows desktop MVP
+# Logix Toolbox — Windows installer MVP
 
-An experimental WPF front end for Rockwell Automation's `l5xplode` CLI. This is a **developer MVP**, not yet an end-user installer. Original Rockwell tooling and MIT license remain unchanged.
+A WPF desktop front end for Rockwell Automation's L5X extraction/rebuild library, distributed as a self-contained Windows x64 installer. Rockwell's original source code and MIT license remain in the fork.
 
-## Requirements
+## Installing (no Git or SDK required)
 
-- Windows 10 or 11
-- .NET 10 SDK
-- Restored Rockwell dependencies (see upstream README for NuGet/SDK requirements)
+Go to the GitHub **Actions** tab of this repository, open **Build Windows installer**, select a successful run, then download the `LogixToolbox-Setup-win-x64` artifact. Unzip the artifact and run `LogixToolbox-Setup-win-x64.exe`.
 
-## Build and run
+The installer installs per user, creates a Start menu shortcut, and optionally a desktop shortcut. It bundles .NET 10 with both executables. It does not require Studio 5000 for plain L5X extraction/rebuild.
 
-From the **repository root** in PowerShell:
-
-```powershell
-dotnet build src/l5xplode/l5xplode.csproj -c Release
-dotnet run --project src/LogixToolbox.Desktop/LogixToolbox.Desktop.csproj -c Release
-```
-
-The desktop app finds the repository by walking upward from its output directory, then runs the **already built Release** CLI via `dotnet run --no-build`. If the L5X CLI has not been built, its command will fail; build it with the first command above. The application is intentionally not standalone yet.
+**Until the workflow reports a successful run, no installer has been verified.** Windows SmartScreen may warn about this unsigned early build. Only run software from a repository and build you trust.
 
 ## MVP features
 
-- Browse for an L5X input file and select a new folder to extract into.
-- Browse for an exploded directory and rebuild it into a new L5X file.
-- Validate input types and reject overwriting existing files and nonempty folders.
-- Display process output and errors and allow cancellation.
-- Use argument arrays, not a shell string, for paths with spaces and to prevent shell injection.
+- Extract `.L5X` files into Rockwell's Git-friendly exploded layout.
+- Rebuild an exploded directory into a new `.L5X` file.
+- Browse for file and folder inputs / destinations.
+- View errors and operation log, and cancel the processing subprocess.
+- Refuse to overwrite existing destination paths.
+- Preserve encoded-AOI dependency checks (no unsafe bypass).
 
-## Safety / limitations
+## Packaging for maintainers
 
-- This is a GUI wrapper around the existing CLI, **not** a replacement parser.
-- It currently requires a local source checkout and .NET SDK.
-- The existing CLI may create an output folder before encountering an error; inspect partial results after failures.
-- The app does not inspect or modify running controllers, nor validate a generated L5X against Studio 5000.
-- Do not use output in production without validating the exported/reconstructed project.
-- Encoded AOIs and dependencies have constraints documented in the upstream README. This UI intentionally does not expose `--unsafe-skip-dependency-check`.
-- Never commit proprietary customer project files, secrets, or controller exports to a public GitHub repository.
+The GitHub Actions workflow `.github/workflows/build-logix-toolbox-installer.yml` publishes two self-contained applications using .NET 10, then invokes Inno Setup:
 
-## Next steps
+- `src/LogixToolbox.Desktop`: WPF UI, shipped as `LogixToolbox.exe`.
+- `src/LogixToolbox.Engine`: console worker, shipped at `engine/LogixToolbox.Engine.exe`, directly referencing `src/L5xploderLib`.
 
-Package the engine with the desktop executable, add operation-level tests, provide optional detailed validation, progress reporting, and an installer. ACD conversion requires separate SDK evaluation.
+The engine deliberately avoids the `L5xCommands` project and its Logix Designer SDK dependency. It does not provide ACD conversions.
+
+Push changes to the feature branch / update its pull request to trigger an installer workflow. You can also launch the workflow manually from Actions once available.
+
+## Important limitations
+
+- Not yet validated on real controller projects, or against Studio 5000.
+- Never load reconstructed content into production without checking it in Logix Designer and following your change-control procedures.
+- A failed conversion can leave a partial output folder; inspect and delete it before retrying.
+- Source-protected AOIs and dependency ordering carry the upstream documented caveats.
+- This build is unsigned. It does not include automatic updates.
+- ACD conversions remain out of scope and would need licensed Rockwell SDK prerequisites.
+- Do not put customer controller exports or proprietary projects into a public repository.
+
+## Local build (developers)
+
+Install .NET 10 SDK on Windows and run:
+
+```powershell
+dotnet run --project src/LogixToolbox.Desktop/LogixToolbox.Desktop.csproj -c Release
+```
+
+For local *published* operation, publish the engine into the UI output's `engine` subfolder (the GitHub Actions pipeline performs this automatically).
