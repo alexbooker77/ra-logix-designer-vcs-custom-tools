@@ -1,0 +1,41 @@
+name: Publish Logix Toolbox v0.3 installer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v0.3-installer.yml'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish validated v0.3.0 Windows installer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: v0.3.0
+          TEST_RUN: '51378930382'
+        run: |
+          set -euo pipefail
+          if gh release view "$VERSION" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists. No changes."
+            exit 0
+          fi
+          conclusion="$(gh run view "$TEST_RUN" --repo "$REPO" --json conclusion --jq '.conclusion')"
+          test "$conclusion" = success || { echo "Build did not succeed: $conclusion"; exit 1; }
+          mkdir -p dist
+          gh run download "$TEST_RUN" --repo "$REPO" --name LogixToolbox-Setup-win-x64 --dir dist
+          test -s dist/LogixToolbox-Setup-win-x64.exe
+          (cd dist && sha256sum LogixToolbox-Setup-win-x64.exe > SHA256SUMS.txt)
+          gh release create "$VERSION" dist/LogixToolbox-Setup-win-x64.exe dist/SHA256SUMS.txt \
+            --repo "$REPO" \
+            --target "$GITHUB_SHA" \
+            --title "Logix Toolbox v0.3.0 - Installer checks and updater" \
+            --notes "Windows x64 test release. Adds installer prerequisite checks (.NET runtime bundled, optional .NET 10 SDK, Rockwell SDK files and conversion worker), an in-app Check prerequisites command, and a consent-based Check for updates flow that checks official GitHub Releases, downloads the Windows installer, and verifies SHA-256 before installing. This release must be installed once manually; subsequent releases can update through the app. Existing L5X functions and opt-in legacy dependency compatibility remain. ACD conversion continues to require a licensed local Rockwell SDK and compatible Studio 5000; v20-v30 preservation is not guaranteed. Installer is unsigned; validate generated controller projects before use." \
+            --latest
