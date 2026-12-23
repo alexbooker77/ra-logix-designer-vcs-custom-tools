@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>LogixToolbox</AssemblyName>
-    <Version>0.3.1</Version>
+    <Version>0.3.2</Version>
     <RootNamespace>LogixToolbox.Desktop</RootNamespace>
   </PropertyGroup>
 </Project>
