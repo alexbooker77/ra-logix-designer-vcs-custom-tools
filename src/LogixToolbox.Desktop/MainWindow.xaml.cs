@@ -22,6 +22,46 @@ public partial class MainWindow : Window
     private bool IsImplode => OperationBox.SelectedIndex == 1;
     private bool IsAcdToL5x => OperationBox.SelectedIndex == 2;
 
+    private static string SdkSetupScript =>
+        Path.Combine(AppContext.BaseDirectory, "sdk-setup", "Install-LocalSdkWorker.ps1");
+
+    private void ConfigureSdk(object sender, RoutedEventArgs e)
+    {
+        if (!File.Exists(SdkSetupScript))
+        {
+            System.Windows.MessageBox.Show("SDK setup files are missing. Install the latest Logix Toolbox release.",
+                "SDK setup missing", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+        var confirm = System.Windows.MessageBox.Show(
+            "This will open a PowerShell window to build the optional SDK worker locally. " +
+            "The licensed Rockwell Logix Designer SDK and .NET 10 SDK must already be installed. " +
+            "No Rockwell SDK files are downloaded or distributed by Logix Toolbox. Continue?",
+            "Configure Rockwell SDK", MessageBoxButton.YesNo, MessageBoxImage.Information, MessageBoxResult.No);
+        if (confirm != MessageBoxResult.Yes) return;
+        try
+        {
+            var start = new ProcessStartInfo("powershell.exe")
+            {
+                UseShellExecute = true,
+                WorkingDirectory = Path.GetDirectoryName(SdkSetupScript)!
+            };
+            start.ArgumentList.Add("-NoProfile");
+            start.ArgumentList.Add("-NoExit");
+            start.ArgumentList.Add("-ExecutionPolicy");
+            start.ArgumentList.Add("RemoteSigned");
+            start.ArgumentList.Add("-File");
+            start.ArgumentList.Add(SdkSetupScript);
+            Process.Start(start);
+            SdkStatusText.Text = "SDK setup window launched. When setup completes, restart Logix Toolbox.";
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show("Cannot launch SDK setup: " + ex.Message,
+                "SDK setup error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private static string SdkWorkerPath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "LogixToolbox", "SdkWorker", "LogixToolbox.SdkWorker.exe");
@@ -30,13 +70,13 @@ public partial class MainWindow : Window
     {
         SdkStatusText.Text = File.Exists(SdkWorkerPath)
             ? "SDK integration worker installed. Conversion also requires a functioning licensed Logix Designer SDK."
-            : "SDK integration not configured on this PC. Install the licensed Rockwell SDK, then build the local SDK worker (see project documentation).";
+            : "SDK integration not configured. Use Configure SDK to build the optional worker on this PC after installing the licensed Rockwell SDK and .NET 10 SDK.";
     }
 
     private void OperationChanged(object sender, SelectionChangedEventArgs e)
     {
         if (InputLabel is null || OutputLabel is null || OperationHint is null
-            || CompatibilityCheck is null || SdkStatusText is null) return;
+            || CompatibilityCheck is null || SdkStatusText is null || SdkSetupPanel is null) return;
         InputLabel.Text = IsExplode ? "Source L5X file" : IsImplode ? "Source exploded folder" : "Source ACD project";
         OutputLabel.Text = IsExplode ? "New destination folder" : "New destination L5X file";
         OperationHint.Text = IsExplode
@@ -46,7 +86,7 @@ public partial class MainWindow : Window
                 : "Export ACD via the locally installed Rockwell SDK. Older v20-v30 projects may need an explicit upgrade of a COPY to v31+.";
         CompatibilityCheck.Visibility = IsExplode ? Visibility.Visible : Visibility.Collapsed;
         CompatibilityCheck.IsChecked = false;
-        SdkStatusText.Visibility = IsAcdToL5x ? Visibility.Visible : Visibility.Collapsed;
+        SdkSetupPanel.Visibility = IsAcdToL5x ? Visibility.Visible : Visibility.Collapsed;
         UpdateSdkStatus();
         InputPath.Text = "";
         OutputPath.Text = "";
@@ -187,7 +227,7 @@ public partial class MainWindow : Window
         if (!File.Exists(executable))
         {
             System.Windows.MessageBox.Show(IsAcdToL5x
-                ? "The optional SDK converter is not installed. The licensed Rockwell Logix Designer SDK and local worker setup are required. See the Logix Toolbox SDK installation instructions."
+                ? "The optional SDK converter is not configured. Select the ACD → L5X operation and click Configure Rockwell SDK integration. A licensed Rockwell SDK and .NET 10 SDK are required."
                 : "The L5X engine was not found. Reinstall Logix Toolbox.",
                 "Required converter not found", MessageBoxButton.OK, MessageBoxImage.Error);
             return;

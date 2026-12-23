@@ -4,7 +4,7 @@ Logix Toolbox is a Windows desktop application that extracts and rebuilds L5X fi
 
 ## End-user installer
 
-Download the latest published installer from [GitHub Releases](https://github.com/alexbooker77/ra-logix-designer-vcs-custom-tools/releases/latest). The public installer bundles the non-SDK L5X processing engine and .NET runtime and does **not** contain Rockwell's proprietary SDK. This branch adds an ACD-to-L5X interface, but **the optional worker must be installed separately on the licensed engineering PC**.
+Download the latest published installer from [GitHub Releases](https://github.com/alexbooker77/ra-logix-designer-vcs-custom-tools/releases/latest). The public installer bundles the non-SDK L5X processing engine and .NET runtime and does **not** contain Rockwell's proprietary SDK. The installer includes an in-app **Configure Rockwell SDK integration** action. The worker is compiled locally and requires the licensed Rockwell SDK plus .NET 10 SDK on the engineering PC.
 
 ## Functions
 
@@ -13,29 +13,18 @@ Download the latest published installer from [GitHub Releases](https://github.co
 - **ACD to L5X (SDK):** calls the locally installed SDK worker using Rockwell's C# SDK client. An installed and properly licensed Logix Designer SDK and a compatible installed version of Logix Designer are needed.
 - **Legacy L5X compatibility (explicit opt-in):** extraction with missing protected-AOI dependency metadata. A warning and user confirmation precede this operation. This is *not* a solution for ACD conversion and does not guarantee AOI import order.
 
-## Configure the optional SDK worker (no Git command needed)
+## Configure the optional SDK worker from the installed app
 
-Prerequisites on the engineering PC:
+The public installer contains the SDK worker's source code and a local setup script, **not Rockwell proprietary SDK binaries**. You do **not** need Git, a clone, or a source ZIP.
 
-1. Rockwell Studio 5000 Logix Designer, including the appropriate Logix Designer SDK installation and license.
-2. The SDK's local NuGet package folder (default `C:\Users\Public\Documents\Studio 5000\Logix Designer SDK\dotnet`).
-3. .NET 10 **SDK** for this **one-time local SDK worker build** (the public installer itself needs no .NET SDK).
+1. Install the licensed Rockwell Logix Designer SDK and compatible Studio 5000 Logix Designer version on the engineering PC.
+2. Install the **.NET 10 SDK** once on that PC for compiling the optional local worker. This is separate from the .NET runtime already bundled with Logix Toolbox.
+3. Install Logix Toolbox from the Release installer.
+4. Open Logix Toolbox, choose **Convert ACD → L5X (Rockwell SDK)**, then click **Configure Rockwell SDK integration...**.
+5. The app opens PowerShell to compile the integration worker using the locally installed Rockwell SDK package source, by default at `C:\Users\Public\Documents\Studio 5000\Logix Designer SDK\dotnet`.
+6. Read any setup errors in that PowerShell window. After successful setup, restart Logix Toolbox. A worker's presence does not guarantee the SDK license/version is compatible until an ACD conversion succeeds.
 
-Download the project source ZIP using **Code → Download ZIP** on GitHub (no Git CLI), extract it, and run this in PowerShell from the extracted repository folder:
-
-```powershell
-.\scripts\Install-LocalSdkWorker.ps1
-```
-
-This compiles `src/LogixToolbox.SdkWorker` on that licensed PC using its local SDK packages and publishes the worker to:
-
-```text
-%LOCALAPPDATA%\LogixToolbox\SdkWorker\LogixToolbox.SdkWorker.exe
-```
-
-Restart Logix Toolbox and select **Convert ACD → L5X (Rockwell SDK)**. The status line shows whether the worker executable was detected. It cannot guarantee the SDK license or Logix Designer installation will work until you try the conversion.
-
-**Licensing:** Do not redistribute any Rockwell SDK binaries or packages in public GitHub releases without explicit rights to do so. This optional component is for use only on the licensed local engineering workstation.
+No Rockwell SDK packages are uploaded to GitHub. The generated worker stays in `%LOCALAPPDATA%\LogixToolbox\SdkWorker`.
 
 ## Compatibility limits
 
