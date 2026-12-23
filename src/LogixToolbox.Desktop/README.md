@@ -6,6 +6,24 @@ Logix Toolbox is a Windows desktop application that extracts and rebuilds L5X fi
 
 Download the latest published installer from [GitHub Releases](https://github.com/alexbooker77/ra-logix-designer-vcs-custom-tools/releases/latest). The public installer bundles the non-SDK L5X processing engine and .NET runtime and does **not** contain Rockwell's proprietary SDK. The installer includes an in-app **Configure Rockwell SDK integration** action. The worker is compiled locally and requires the licensed Rockwell SDK plus .NET 10 SDK on the engineering PC.
 
+## Installation prerequisites and updates
+
+The Windows setup wizard checks the following before installation:
+
+- **Windows x64:** required for the app.
+- **.NET runtime:** already bundled with the self-contained app; users do not need to install it separately.
+- **.NET 10 SDK:** optional, required only to compile the Rockwell SDK conversion worker locally.
+- **Rockwell Logix Designer SDK packages:** optional, checked at the standard SDK package directory.
+- **Local SDK worker:** optional, checked in the current user's local app data folder.
+
+Missing optional items do **not** prevent ordinary L5X extraction/rebuilding from installing. These are filesystem checks only: detection does not prove Rockwell licensing, a supported Logix Designer version, or compatibility of a controller project.
+
+### In-app updater
+
+Version 0.3 and later checks the latest published GitHub Release at startup and provides a **Check for updates** button. It asks before downloading or installing. It downloads the published installer to a temporary folder, verifies its SHA-256 digest against the release's SHA256SUMS.txt, launches setup, and closes Logix Toolbox. A failed download or checksum mismatch does not install anything. The setup upgrades the existing per-user installation. Rockwell SDK packages are not bundled or modified; the local worker is installed separately from the app.
+
+Windows SmartScreen may display a warning because the installer remains unsigned. The updater requires access to GitHub Releases; the L5X tools remain usable offline.
+
 ## Functions
 
 - **Extract L5X:** uses Rockwell's L5xploderLib.
