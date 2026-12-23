@@ -2,7 +2,7 @@
   #error "Pass /DSourceDir=<absolute path to dist> to ISCC."
 #endif
 
-#define AppVersion "0.3.0"
+#define AppVersion "0.3.1"
 
 [Setup]
 AppId={{A2D4D98C-9E09-493A-81FB-6E11FBB51F52}
@@ -67,9 +67,12 @@ var
   SdkFound: Boolean;
   WorkerFound: Boolean;
   Text: String;
+  RockwellFind: TFindRec;
 begin
   SdkFound := HasDotNet10Sdk();
-  PackagesFound := DirExists('C:\Users\Public\Documents\Studio 5000\Logix Designer SDK\dotnet');
+  PackagesFound := FindFirst('C:\Users\Public\Documents\Studio 5000\Logix Designer SDK\dotnet\RockwellAutomation.LogixDesigner.CSClient.*.nupkg', RockwellFind);
+  if PackagesFound then
+    FindClose(RockwellFind);
   WorkerFound := FileExists(ExpandConstant('{localappdata}\LogixToolbox\SdkWorker\LogixToolbox.SdkWorker.exe'));
 
   PrereqPage := CreateCustomPage(wpWelcome, 'Prerequisite checks',
