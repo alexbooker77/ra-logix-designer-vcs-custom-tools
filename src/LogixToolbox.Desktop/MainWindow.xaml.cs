@@ -210,6 +210,8 @@ public partial class MainWindow : Window
         LogBox.Clear();
         Log("Starting " + (IsExplode ? "extract" : IsImplode ? "build" : "ACD to L5X SDK conversion") + "...");
         SetRunning(true);
+        bool dependencyError = false;
+        bool conversionSucceeded = false;
         try
         {
             using var process = new Process { StartInfo = start };
@@ -221,10 +223,17 @@ public partial class MainWindow : Window
             });
             var stderr = Task.Run(async () =>
             {
-                while (await process.StandardError.ReadLineAsync() is { } line) Log("ERROR: " + line);
+                while (await process.StandardError.ReadLineAsync() is { } line)
+                {
+                    if (line.Contains("without the 'Dependencies' export option", StringComparison.OrdinalIgnoreCase) ||
+                        line.Contains("missing dependency information", StringComparison.OrdinalIgnoreCase))
+                        dependencyError = true;
+                    Log("ERROR: " + line);
+                }
             });
             await Task.WhenAll(stdout, stderr, process.WaitForExitAsync());
             var result = process.ExitCode;
+            conversionSucceeded = result == 0;
             Log(result == 0 ? "Completed successfully." : $"Operation failed (exit code {result}).");
             StatusText.Text = result == 0 ? "Completed" : "Failed";
         }
@@ -237,6 +246,24 @@ public partial class MainWindow : Window
         {
             _process = null;
             SetRunning(false);
+        }
+
+        // Offer an opt-in retry only for the specific missing dependency error.
+        // No silent bypass and no retry if a partial destination exists.
+        if (!conversionSucceeded && dependencyError && IsExplode &&
+            CompatibilityCheck.IsChecked != true && !Directory.Exists(output) && !File.Exists(output))
+        {
+            var retry = System.Windows.MessageBox.Show(
+                "This export is missing protected-AOI dependency information. You can retry extraction " +
+                "with legacy compatibility mode, but AOI order might be wrong if rebuilt. " +
+                "You must verify reconstructed L5X in Studio 5000. Retry using compatibility mode?",
+                "Legacy L5X compatibility available",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            if (retry == MessageBoxResult.Yes)
+            {
+                CompatibilityCheck.IsChecked = true;
+                RunOperation(sender, e);
+            }
         }
     }
 
