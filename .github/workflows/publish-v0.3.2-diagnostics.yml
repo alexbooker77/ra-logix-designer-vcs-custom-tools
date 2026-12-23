@@ -1,0 +1,41 @@
+name: Publish Logix Toolbox v0.3.2 SDK diagnostics
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v0.3.2-diagnostics.yml'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish tested diagnostic installer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: v0.3.2
+          TEST_RUN: '51423876811'
+        run: |
+          set -euo pipefail
+          if gh release view "$VERSION" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release already exists."
+            exit 0
+          fi
+          conclusion="$(gh run view "$TEST_RUN" --repo "$REPO" --json conclusion --jq '.conclusion')"
+          test "$conclusion" = success || { echo "Installer CI not successful: $conclusion"; exit 1; }
+          mkdir -p dist
+          gh run download "$TEST_RUN" --repo "$REPO" --name LogixToolbox-Setup-win-x64 --dir dist
+          test -s dist/LogixToolbox-Setup-win-x64.exe
+          (cd dist && sha256sum LogixToolbox-Setup-win-x64.exe > SHA256SUMS.txt)
+          gh release create "$VERSION" dist/LogixToolbox-Setup-win-x64.exe dist/SHA256SUMS.txt \
+            --repo "$REPO" \
+            --target "$GITHUB_SHA" \
+            --title "Logix Toolbox v0.3.2 - ACD open diagnostics" \
+            --notes "Windows installer diagnostic release for Rockwell SDK ACD conversion failures (including ArgumentNullException path1). Adds stage-based SDK error reports, underlying exception/stack trace, and uses the SDK worker's own working directory. Detects old locally compiled SDK workers and tells users to click Configure Rockwell SDK integration after upgrading to rebuild worker v0.3.2 on the licensed engineering PC. The worker build and v30 project conversion cannot be validated on public GitHub CI. Does not automatically upgrade ACD revision or PLC firmware. Existing L5X functions remain. Installer unsigned; validate controller exports offline." \
+            --latest
