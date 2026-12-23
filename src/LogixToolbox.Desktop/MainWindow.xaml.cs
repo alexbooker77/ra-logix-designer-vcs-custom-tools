@@ -86,7 +86,7 @@ public partial class MainWindow : Window
         finally
         {
             _checkingUpdates = false;
-            CheckUpdatesButton.IsEnabled = !_running;
+            CheckUpdatesMenuItem.IsEnabled = !_running;
         }
     }
 
@@ -248,7 +248,7 @@ public partial class MainWindow : Window
     {
         _running = running;
         RunButton.IsEnabled = !running;
-        CheckUpdatesButton.IsEnabled = !running && !_checkingUpdates;
+        CheckUpdatesMenuItem.IsEnabled = !running && !_checkingUpdates;
         CancelButton.IsEnabled = running;
         OperationBox.IsEnabled = !running;
         CompatibilityCheck.IsEnabled = !running;
