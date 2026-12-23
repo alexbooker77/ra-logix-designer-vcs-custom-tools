@@ -1,0 +1,54 @@
+name: Build Windows installer
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/LogixToolbox.Desktop/**'
+      - 'src/LogixToolbox.Engine/**'
+      - 'src/L5xploderLib/**'
+      - 'installer/**'
+      - '.github/workflows/build-logix-toolbox-installer.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore L5X engine from public NuGet only
+        shell: pwsh
+        run: dotnet restore src/LogixToolbox.Engine/LogixToolbox.Engine.csproj -r win-x64 -p:SelfContained=true --source https://api.nuget.org/v3/index.json
+      - name: Restore desktop app from public NuGet only
+        shell: pwsh
+        run: dotnet restore src/LogixToolbox.Desktop/LogixToolbox.Desktop.csproj -r win-x64 -p:SelfContained=true --source https://api.nuget.org/v3/index.json
+      - name: Publish self-contained Windows apps
+        shell: pwsh
+        run: |
+          dotnet publish src/LogixToolbox.Engine/LogixToolbox.Engine.csproj -c Release -r win-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:PublishTrimmed=false -o dist/app/engine
+          dotnet publish src/LogixToolbox.Desktop/LogixToolbox.Desktop.csproj -c Release -r win-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:PublishTrimmed=false -o dist/app
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+      - name: Create installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DSourceDir=${{ github.workspace }}\dist" "installer\LogixToolbox.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload installer for download
+        uses: actions/upload-artifact@v4
+        with:
+          name: LogixToolbox-Setup-win-x64
+          path: dist/installer/LogixToolbox-Setup-win-x64.exe
+          if-no-files-found: error
+          retention-days: 30
