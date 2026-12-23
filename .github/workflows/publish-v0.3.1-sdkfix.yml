@@ -1,0 +1,41 @@
+name: Publish Logix Toolbox v0.3.1 SDK restore fix
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v0.3.1-sdkfix.yml'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish verified SDK restore hotfix installer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: v0.3.1
+          TEST_RUN: '51380186155'
+        run: |
+          set -euo pipefail
+          if gh release view "$VERSION" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists; no changes."
+            exit 0
+          fi
+          conclusion="$(gh run view "$TEST_RUN" --repo "$REPO" --json conclusion --jq '.conclusion')"
+          test "$conclusion" = success || { echo "Installer CI did not succeed: $conclusion"; exit 1; }
+          mkdir -p dist
+          gh run download "$TEST_RUN" --repo "$REPO" --name LogixToolbox-Setup-win-x64 --dir dist
+          test -s dist/LogixToolbox-Setup-win-x64.exe
+          (cd dist && sha256sum LogixToolbox-Setup-win-x64.exe > SHA256SUMS.txt)
+          gh release create "$VERSION" dist/LogixToolbox-Setup-win-x64.exe dist/SHA256SUMS.txt \
+            --repo "$REPO" \
+            --target "$GITHUB_SHA" \
+            --title "Logix Toolbox v0.3.1 - Fix Rockwell SDK setup NU1301" \
+            --notes "Hotfix for the NU1301 misleading local index.json error during optional SDK worker setup. Replaces multiple dotnet restore --source flags with a temporary NuGet.Config containing the local Rockwell CSClient package feed and public nuget.org; verifies the actual Rockwell .nupkg before restore and improves prerequisite checks. Install using the v0.3 app updater or download the installer here. The .NET runtime remains bundled; ACD conversion still needs locally licensed Rockwell SDK, compatible Studio 5000 and .NET 10 SDK for building the optional worker. Actual Rockwell SDK conversion cannot be validated in GitHub CI. Existing L5X operations are unchanged, and installer is unsigned." \
+            --latest
